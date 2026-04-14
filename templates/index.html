@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart City Pollution Dashboard - India Cities</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='premium_styles.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='3d-button.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <!-- Top Navigation Bar -->
+    <nav class="navbar">
+        <div class="nav-content">
+            <div class="nav-left">
+                <div class="logo">
+                    <i class="fas fa-city"></i>
+                    <h1>India Cities - Air Quality Monitor 🇮🇳</h1>
+                </div>
+            </div>
+            <div class="nav-right">
+                <button id="3d-view-btn" class="btn-3d-view" title="Switch to 3D View">
+                    <i class="fas fa-cube"></i>
+                    <span>Switch to 3D View</span>
+                </button>
+                <button id="theme-toggle" class="theme-btn" title="Toggle Dark/Light Mode">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <div class="status-indicator">
+                    <span class="status-dot"></span>
+                    <span id="connection-status">Live</span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- Main Dashboard -->
+        <div class="dashboard">
+            <!-- Top Stats Cards -->
+            <div class="stats-grid">
+                <!-- Main AQI Card -->
+                <div class="stat-card large aqi-card">
+                    <div class="card-header">
+                        <h3>Air Quality Index</h3>
+                        <span class="refresh-loader" id="aqi-loader"></span>
+                    </div>
+                    <div class="aqi-display">
+                        <div class="aqi-circle">
+                            <div class="aqi-number" id="aqi-value">--</div>
+                            <div class="aqi-status" id="aqi-status">Loading...</div>
+                        </div>
+                        <div class="aqi-description">
+                            <p id="aqi-description">Initializing data...</p>
+                            <div class="aqi-scale">
+                                <div class="scale-item">
+                                    <span class="scale-dot" style="background: #10B981;"></span>
+                                    <span>Good</span>
+                                </div>
+                                <div class="scale-item">
+                                    <span class="scale-dot" style="background: #3B82F6;"></span>
+                                    <span>Fair</span>
+                                </div>
+                                <div class="scale-item">
+                                    <span class="scale-dot" style="background: #F59E0B;"></span>
+                                    <span>Moderate</span>
+                                </div>
+                                <div class="scale-item">
+                                    <span class="scale-dot" style="background: #EF4444;"></span>
+                                    <span>Poor</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Gas Levels Cards -->
+                <div class="stat-card">
+                    <div class="card-header">
+                        <h3>CO₂ Level</h3>
+                        <span class="unit">ppm</span>
+                    </div>
+                    <div class="card-value" id="co2-value">--</div>
+                    <div class="card-info">
+                        <span class="info-label">Carbon Dioxide</span>
+                        <div class="progress-bar" id="co2-progress"></div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="card-header">
+                        <h3>NO₂ Level</h3>
+                        <span class="unit">µg/m³</span>
+                    </div>
+                    <div class="card-value" id="no2-value">--</div>
+                    <div class="card-info">
+                        <span class="info-label">Nitrogen Dioxide</span>
+                        <div class="progress-bar" id="no2-progress"></div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="card-header">
+                        <h3>PM 2.5</h3>
+                        <span class="unit">µg/m³</span>
+                    </div>
+                    <div class="card-value" id="pm25-value">--</div>
+                    <div class="card-info">
+                        <span class="info-label">Fine Particles</span>
+                        <div class="progress-bar" id="pm25-progress"></div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="card-header">
+                        <h3>PM 10</h3>
+                        <span class="unit">µg/m³</span>
+                    </div>
+                    <div class="card-value" id="pm10-value">--</div>
+                    <div class="card-info">
+                        <span class="info-label">Coarse Particles</span>
+                        <div class="progress-bar" id="pm10-progress"></div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="card-header">
+                        <h3>Temperature</h3>
+                        <span class="unit">°C</span>
+                    </div>
+                    <div class="card-value" id="temp-value">--</div>
+                    <div class="card-info">
+                        <span class="info-label">Ambient Temperature</span>
+                        <div class="temp-indicator" id="temp-indicator"></div>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="card-header">
+                        <h3>Humidity</h3>
+                        <span class="unit">%</span>
+                    </div>
+                    <div class="card-value" id="humidity-value">--</div>
+                    <div class="card-info">
+                        <span class="info-label">Relative Humidity</span>
+                        <div class="progress-bar" id="humidity-progress"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="charts-section">
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3>AQI Trend (Last 30 mins)</h3>
+                        <span class="chart-update" id="chart-update">Real-time</span>
+                    </div>
+                    <canvas id="aqi-trend-chart"></canvas>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-header">
+                        <h3>Gas Levels Comparison</h3>
+                    </div>
+                    <canvas id="gas-levels-chart"></canvas>
+                </div>
+            </div>
+
+            <!-- City Grid Map -->
+            <section class="city-grid-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-map"></i> Indian Cities - Real-Time Air Quality 🇮🇳</h2>
+                    <p>Live pollution monitoring from 16 major Indian cities powered by WAQI API</p>
+                </div>
+
+                <div class="city-grid" id="city-grid">
+                    <!-- Grid will be populated by JavaScript -->
+                </div>
+
+                <div class="grid-legend">
+                    <span class="legend-item">
+                        <span class="legend-color" style="background: #10B981;"></span>
+                        <span>Good (0-50)</span>
+                    </span>
+                    <span class="legend-item">
+                        <span class="legend-color" style="background: #3B82F6;"></span>
+                        <span>Fair (51-100)</span>
+                    </span>
+                    <span class="legend-item">
+                        <span class="legend-color" style="background: #F59E0B;"></span>
+                        <span>Moderate (101-150)</span>
+                    </span>
+                    <span class="legend-item">
+                        <span class="legend-color" style="background: #EF4444;"></span>
+                        <span>Poor (151-200)</span>
+                    </span>
+                    <span class="legend-item">
+                        <span class="legend-color" style="background: #DC2626;"></span>
+                        <span>Very Poor (201-300)</span>
+                    </span>
+                    <span class="legend-item">
+                        <span class="legend-color" style="background: #7C2D12;"></span>
+                        <span>Severe (300+)</span>
+                    </span>
+                </div>
+            </section>
+
+            <!-- Alerts Panel -->
+            <section class="alerts-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-exclamation-triangle"></i> Active Alerts</h2>
+                    <span class="alert-count" id="alert-count">0</span>
+                </div>
+
+                <div class="alerts-container" id="alerts-container">
+                    <div class="no-alerts">
+                        <i class="fas fa-check-circle"></i>
+                        <p>No critical alerts at the moment</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Prediction Section -->
+            <section class="prediction-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-chart-line"></i> AQI Prediction (Next 4 Hours)</h2>
+                </div>
+
+                <div class="prediction-cards">
+                    <div class="prediction-card">
+                        <div class="prediction-time">1 Hour</div>
+                        <div class="prediction-value" id="pred-1h">--</div>
+                        <div class="prediction-status" id="pred-1h-status">--</div>
+                    </div>
+                    <div class="prediction-card">
+                        <div class="prediction-time">2 Hours</div>
+                        <div class="prediction-value" id="pred-2h">--</div>
+                        <div class="prediction-status" id="pred-2h-status">--</div>
+                    </div>
+                    <div class="prediction-card">
+                        <div class="prediction-time">3 Hours</div>
+                        <div class="prediction-value" id="pred-3h">--</div>
+                        <div class="prediction-status" id="pred-3h-status">--</div>
+                    </div>
+                    <div class="prediction-card">
+                        <div class="prediction-time">4 Hours</div>
+                        <div class="prediction-value" id="pred-4h">--</div>
+                        <div class="prediction-status" id="pred-4h-status">--</div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <!-- Loading Animation -->
+    <div class="loading-overlay" id="loading-overlay">
+        <div class="spinner"></div>
+        <p>Loading Dashboard...</p>
+    </div>
+
+    <!-- 3D View Modal -->
+    <div class="modal-overlay" id="3d-modal">
+        <div class="modal-content" id="modal-content">
+            <h3>Launching 3D Visualization</h3>
+            <div class="modal-spinner"></div>
+            <p class="modal-message">Opening OpenGL 3D window...</p>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script src="{{ url_for('static', filename='premium_scripts.js') }}"></script>
+    <script src="{{ url_for('static', filename='3d-handler.js') }}"></script>
+</body>
+</html>
